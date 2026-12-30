@@ -15,7 +15,7 @@ the lesson. Fixing first and harvesting after yields comments with no outcomes a
 ## 1. Collect
 
 ```bash
-LEARN="$(dirname "${CLAUDE_PLUGIN_ROOT}")/talview-learn/scripts"
+LEARN="$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-learn)"
 "$LEARN"/lesson.sh queue list     # every PR this run raised
 "$LEARN"/lesson.sh drafts         # pushback captured in this session
 ```
@@ -65,7 +65,7 @@ Run the tests the change touches and record it — the push gate reads the ledge
 pass that predates the edit does not count:
 
 ```bash
-"$(dirname "${CLAUDE_PLUGIN_ROOT}")"/talview-core/scripts/evidence.sh record test pass '<cmd>'
+"$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-core)"/evidence.sh record test pass '<cmd>'
 ```
 
 ## 4. Answer every thread

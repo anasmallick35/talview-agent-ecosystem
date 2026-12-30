@@ -143,7 +143,7 @@ read.
 Record what actually passed:
 
 ```bash
-EV="$(dirname "${CLAUDE_PLUGIN_ROOT}")/talview-core/scripts/evidence.sh"
+EV="$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-core)"/evidence.sh
 "$EV" record lint      pass 'pnpm exec turbo run lint --filter=...'
 "$EV" record typecheck pass '...'
 "$EV" record test      pass '...'
@@ -162,7 +162,7 @@ Then the stack hold, which is not optional and not yours to decide:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}"/scripts/run.sh stack pushed "<pr url>"
-LESSON="$(dirname "${CLAUDE_PLUGIN_ROOT}")/talview-learn/scripts/lesson.sh"
+LESSON="$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-learn)"/lesson.sh
 "$LESSON" queue add "<pr url>"
 ```
 
@@ -219,7 +219,7 @@ anything you pushed back on — exist and are fresh. `/talview-learn:learn` over
 would learn nothing. Record them so the review is not lost when it arrives:
 
 ```bash
-LESSON="$(dirname "${CLAUDE_PLUGIN_ROOT}")/talview-learn/scripts/lesson.sh"
+LESSON="$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-learn)"/lesson.sh
 "$LESSON" queue add "<pr url>"
 ```
 
