@@ -22,7 +22,15 @@ cmd="$(tlv_field '.tool_input.command')"
 
 # What "starting the next PR" looks like in a shell. Not an exhaustive list of ways to
 # misbehave — a gate is a speed bump on the obvious path, not a sandbox.
-printf '%s' "$cmd" | grep -qE '(gh[[:space:]]+pr[[:space:]]+create|gh[[:space:]]+stack[[:space:]]+submit|git[[:space:]]+checkout[[:space:]]+-b|git[[:space:]]+switch[[:space:]]+-c|git[[:space:]]+worktree[[:space:]]+add)' || exit 0
+STARTS_NEXT='(gh[[:space:]]+pr[[:space:]]+create|gh[[:space:]]+stack[[:space:]]+submit|git[[:space:]]+checkout[[:space:]]+-b|git[[:space:]]+switch[[:space:]]+-c|git[[:space:]]+worktree[[:space:]]+add)'
+
+# Reviewing someone else's PR is not starting yours. code-review checks the PR out at
+# .project/pr-<N>, and a hold is exactly when there is time to review. Only that shape is
+# let through: a path and an existing ref, nothing after it — so `-b` is still caught, and
+# anything else on the same command line is judged on its own.
+REVIEW_CHECKOUT='^[[:space:]]*git[[:space:]]+worktree[[:space:]]+add[[:space:]]+(--detach[[:space:]]+)?("[^"]*\.project/pr-[0-9]+"|[^[:space:]"]*\.project/pr-[0-9]+)[[:space:]]+"?[^[:space:]"$`(-][^[:space:]"$`(]*"?[[:space:]]*([0-9]?>[^$`(]*)?$'
+
+printf '%s\n' "$cmd" | tr ';&|' '\n\n\n' | grep -vE "$REVIEW_CHECKOUT" | grep -qE "$STARTS_NEXT" || exit 0
 
 run_file="$(tlv_run_file)" || exit 0
 [ -f "$run_file" ] || exit 0
@@ -46,6 +54,8 @@ say so — then the hold clears:
 
 While the hold is on: answer review threads, make the changes they ask for, commit and
 push to the SAME branch. Do not start the next PR, and do not open a new branch.
+Reviewing someone else's PR is fine: check it out with
+`git worktree add .project/pr-<N> <their-branch>`.
 
 If you pushed back on something in this session and it was accepted or rejected, capture
 it before moving on — that exchange is not on GitHub and nothing else will remember it:

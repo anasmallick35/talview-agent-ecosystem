@@ -188,6 +188,20 @@ if [ -f "$RUN" ]; then
   check "hold -> new branch denied"       "$(decision)" "deny"
   hook stack-gate.sh "{\"cwd\":\"$FIX\",\"tool_input\":{\"command\":\"git push\"}}" >/dev/null
   check "hold -> fixing this PR allowed"  "$(decision)" "none"
+  # Someone else's PR can be reviewed during a hold; your own next PR still cannot start,
+  # including when it is tucked in beside a review checkout.
+  hold() { # hold <label> <expected> <command>
+    hook stack-gate.sh "$(jq -n --arg d "$FIX" --arg c "$3" '{cwd:$d, tool_input:{command:$c}}')" >/dev/null
+    check "$1" "$(decision)" "$2"
+  }
+  hold "hold -> review checkout allowed"        none $'git fetch origin\ngit worktree add "$PROJECT_ROOT/.project/pr-42" feat/theirs 2>&1 | tail -3'
+  hold "hold -> relative review path allowed"   none 'git worktree add .project/pr-42 feat/theirs'
+  hold "hold -> other worktree denied"          deny 'git worktree add ../next feat/next'
+  hold "hold -> -b before review path denied"   deny 'git worktree add -b next .project/pr-42 develop'
+  hold "hold -> -b after review path denied"    deny 'git worktree add .project/pr-42 develop -b next'
+  hold "hold -> review path with no ref denied" deny 'git worktree add .project/pr-42'
+  hold "hold -> chained gh pr create denied"    deny 'git worktree add .project/pr-42 feat/theirs && gh pr create -t x'
+  hold "hold -> substituted create denied"      deny 'git worktree add .project/pr-42 "$(gh pr create -t x)"'
   # Releasing the hold is where a review round is unambiguously over, so it is where
   # "did this teach us anything" is asked. Nothing recorded -> refuse, with an explicit
   # escape hatch rather than a silent pass.
@@ -204,6 +218,32 @@ if [ -f "$RUN" ]; then
   check "round with a lesson releases"    "$rc" "0"
 else
   ok "stack hold (tlv plugin not alongside; skipped)"
+fi
+
+# ------------------------------------------------------------------- skill map
+# Devcontainers move the plugin cache with CLAUDE_CONFIG_DIR. Looking only under $HOME
+# reported every installed skill as missing there.
+echo
+echo "skill map"
+SM="$(dirname "$CLAUDE_PLUGIN_ROOT")/tlv/scripts/skill-map.sh"
+if [ -f "$SM" ]; then
+  SMT="$(mktemp -d)"; mkdir -p "$SMT/tlv/config" "$SMT/home" "$SMT/cfg/plugins/cache/mkt/ext/1.0.0/skills/here"
+  touch "$SMT/cfg/plugins/cache/mkt/ext/1.0.0/skills/here/SKILL.md"
+  sm() { ( cd "$FIX" && HOME="$SMT/home" CLAUDE_CONFIG_DIR="${CFG-$SMT/cfg}" CLAUDE_PLUGIN_ROOT="$SMT/tlv" bash "$SM" "$@" ) 2>&1; }
+  has() { printf '%s' "$2" | grep -qF -- "$3" && ok "$1" || no "$1" "got: $2"; }
+
+  echo '{"phases":{"p":{"plugin":["ext:here"],"optionalPlugin":["ext:gone"]}}}' > "$SMT/tlv/config/skill-map.json"
+  has "finds plugins under CLAUDE_CONFIG_DIR"  "$(sm check)"   "All mapped skills and agents resolve."
+  has "absent optional skill is stated"        "$(sm check)"   "optional, not installed: /ext:gone"
+  has "phase says to skip an absent optional"  "$(sm phase p)" "optional   /ext:gone (not installed, skip it)"
+  echo '{"phases":{"p":{"plugin":["ext:gone"],"optionalPlugin":["ext:here"]}}}' > "$SMT/tlv/config/skill-map.json"
+  has "absent required skill still counts"     "$(sm check)"   "1 unresolved reference(s)"
+  has "installed optional skill is offered"    "$(sm phase p)" "plugin     /ext:here"
+  mkdir -p "$SMT/home/.claude"; mv "$SMT/cfg/plugins" "$SMT/home/.claude/plugins"
+  has "falls back to HOME when it is unset"    "$(CFG='' sm phase p)" "plugin     /ext:here"
+  rm -rf "$SMT"
+else
+  ok "skill map (tlv plugin not alongside; skipped)"
 fi
 
 # ------------------------------------------------------------- portable mtime

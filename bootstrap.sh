@@ -95,7 +95,7 @@ if [ -n "$ws" ]; then
 fi
 
 # ── report ───────────────────────────────────────────────────────────────────
-doctor="$(ls -d "$HOME"/.claude/plugins/cache/talview/talview-core/*/scripts/doctor.sh 2>/dev/null | sort -V | tail -1)"
+doctor="$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/talview/talview-core/*/scripts/doctor.sh 2>/dev/null | sort -V | tail -1)"
 say "Environment"
 if [ -n "$doctor" ] && [ -x "$doctor" ]; then
   if [ -n "$ws" ]; then (cd "$ws" && CLAUDE_PLUGIN_ROOT="$(dirname "$(dirname "$doctor")")" "$doctor")

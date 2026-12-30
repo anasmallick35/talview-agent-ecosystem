@@ -73,7 +73,7 @@ for p in talview-core tlv talview-verify talview-review talview-learn; do
 done
 
 # 4. check what is still missing
-~/.claude/plugins/cache/talview/talview-core/*/scripts/doctor.sh
+"${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/talview/talview-core/*/scripts/doctor.sh
 ```
 
 Plugins install at **user scope**, so they are live in every project on that machine,
@@ -88,7 +88,7 @@ services it expects — and prints the fix for each gap. It changes nothing, and
 it at any time:
 
 ```bash
-~/.claude/plugins/cache/talview/talview-core/*/scripts/doctor.sh
+"${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/talview/talview-core/*/scripts/doctor.sh
 ```
 
 ### What needs credentials, and where they come from
@@ -155,7 +155,7 @@ Scripts live inside the installed plugins and work the same from a shell as from
 Set these once per shell, picking the highest installed version:
 
 ```bash
-P=~/.claude/plugins/cache/talview
+P="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/talview
 CORE=$(ls -d $P/talview-core/*/scripts | sort -V | tail -1)
 TLV=$(ls -d $P/tlv/*/scripts | sort -V | tail -1)
 LEARN=$(ls -d $P/talview-learn/*/scripts | sort -V | tail -1)
@@ -230,7 +230,8 @@ $TLV/run.sh stack next                   # you said go
 
 The hold is enforced: `gh pr create`, `gh stack submit`, `git checkout -b` and
 `git worktree add` are denied until a person releases it. Pushing fixes to the PR under
-review stays allowed — that is the work the hold exists for.
+review stays allowed — that is the work the hold exists for. So does checking out someone
+else's PR to review it, at `.project/pr-<N>`.
 
 `stack next` also refuses while the round has recorded nothing. Review happened and the
 ledger did not move usually means the argument is still only in a chat window. Say
@@ -355,7 +356,7 @@ Nothing is injected while a lesson is `open`. `applied` is the switch.
 ## Tests
 
 ```bash
-./plugins/talview-core/tests/gates.test.sh    # 16 assertions, no model calls, free
+./plugins/talview-core/tests/gates.test.sh    # 45 assertions, no model calls, free
 ./plugins/talview-learn/tests/lessons.test.sh # 19 assertions — the learning loop
 $TLV/skill-map.sh check                       # every phase reference resolves
 claude plugin validate ./plugins/<name>

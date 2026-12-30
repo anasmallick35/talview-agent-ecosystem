@@ -11,6 +11,10 @@
 # Plugin skills are validated too. They are written as the name you actually invoke
 # (`talview-learn:learn`), because a reference nobody can call is the same defect as a
 # reference that does not exist — and it is harder to notice.
+#
+# `optionalPlugin` entries come from someone else's marketplace. A phase uses one when it
+# is installed and carries on without it, so its absence is stated but never counted as
+# missing.
 
 set -uo pipefail
 
@@ -25,7 +29,8 @@ have_skill() { [ -f "$WS/skills/$1/SKILL.md" ]; }
 have_agent() { [ -f "$WS/agents/$1.md" ] || [ "$1" = "Explore" ]; }
 
 # `<plugin>:<skill>` — look beside this plugin first (a local checkout), then in the
-# install cache. Either location means the skill is callable.
+# install cache. Either location means the skill is callable. The cache follows
+# CLAUDE_CONFIG_DIR, which devcontainers point at a mounted volume.
 have_plugin_skill() {
   local ref="$1" plug skill sibling
   case "$ref" in
@@ -34,7 +39,7 @@ have_plugin_skill() {
   esac
   sibling="$(dirname "$CLAUDE_PLUGIN_ROOT")/$plug/skills/$skill/SKILL.md"
   [ -f "$sibling" ] && return 0
-  compgen -G "$HOME/.claude/plugins/cache/*/$plug/*/skills/$skill/SKILL.md" >/dev/null 2>&1
+  compgen -G "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/*/$plug/*/skills/$skill/SKILL.md" >/dev/null 2>&1
 }
 
 case "${1:-check}" in
@@ -49,6 +54,7 @@ case "${1:-check}" in
       | [ (.workspace[]?       | "workspace-skill\t" + .),
           (.workspaceAgents[]? | "workspace-agent\t" + .),
           (.plugin[]?          | "plugin-skill\t"    + .),
+          (.optionalPlugin[]?  | "optional-skill\t"  + .),
           (.mcp[]?             | "mcp\t"             + .),
           (.tools[]?           | "tool\t"            + .),
           (if .output   then "output\t"   + .output   else empty end),
@@ -59,6 +65,7 @@ case "${1:-check}" in
           workspace-skill) have_skill "$name" && echo "skill      $name" || echo "MISSING    skill $name" ;;
           workspace-agent) have_agent "$name" && echo "agent      $name" || echo "MISSING    agent $name" ;;
           plugin-skill)    have_plugin_skill "$name" && echo "plugin     /$name" || echo "MISSING    plugin skill /$name" ;;
+          optional-skill)  have_plugin_skill "$name" && echo "plugin     /$name" || echo "optional   /$name (not installed, skip it)" ;;
           mcp)             echo "mcp        $name" ;;
           tool)            command -v "$name" >/dev/null 2>&1 && echo "tool       $name (on PATH)" || echo "tool       $name (via pnpm dlx)" ;;
           output)          echo "output     $name" ;;
@@ -85,6 +92,10 @@ case "${1:-check}" in
         [ -n "$g" ] || continue
         have_plugin_skill "$g" || { out="${out}    missing plugin skill: /$g"$'\n'; missing=$((missing+1)); }
       done < <(jq -r --arg p "$p" '.phases[$p].plugin[]?' "$MAP")
+      while IFS= read -r o; do
+        [ -n "$o" ] || continue
+        have_plugin_skill "$o" || out="${out}    optional, not installed: /$o"$'\n'
+      done < <(jq -r --arg p "$p" '.phases[$p].optionalPlugin[]?' "$MAP")
       [ -n "$out" ] && { echo "  $p"; printf '%s' "$out"; }
     done
     if [ "$missing" -eq 0 ]; then
