@@ -1,6 +1,10 @@
 {
   "$comment": "Phase -> capability mapping. 'workspace' entries live in the target repo's .claude/ and are CALLED, never copied. 'plugin' entries ship here because they do not exist in the workspace. A phase whose required skills are all missing degrades to its fallback and says so out loud.",
   "workspaceRoot": ".claude",
+  "optionalNotes": {
+    "ponytail:ponytail": "Use its checklist to find the smallest change, for this phase only: ignore 'active for the whole session'. CLAUDE.md and the track win every conflict: all required tests, stories and Cypress specs are still written, and no `shortcut:` comments are added.",
+    "ponytail:ponytail-review": "Use only its Lean section, to find code that can be deleted or replaced by something that exists. The code-review skill owns the other checks, the severity ladder and the output format. Required tests, stories, translations and accessibility code are never lean findings."
+  },
   "phases": {
     "intake": {
       "plugin": [
@@ -67,6 +71,9 @@
       "mcp": [
         "storybook"
       ],
+      "optionalPlugin": [
+        "ponytail:ponytail"
+      ],
       "fallback": "Verify every Teserra export via the Storybook MCP before importing it."
     },
     "implement_logic": {
@@ -79,6 +86,9 @@
       "workspaceAgents": [
         "react-pro",
         "typescript-frontend"
+      ],
+      "optionalPlugin": [
+        "ponytail:ponytail"
       ],
       "fallback": "Follow the two most recently merged comparable features."
     },
@@ -171,6 +181,9 @@
       "plugin": [
         "talview-review:react-code-quality"
       ],
+      "optionalPlugin": [
+        "ponytail:ponytail-review"
+      ],
       "fallback": "Run the checklist in react-code-quality/CHECKLIST.md."
     },
     "ship": {
@@ -205,6 +218,9 @@
         "talview-review:review-pr"
       ],
       "$note": "Not a linear phase: reviewing someone else's PR. Starts no run.",
+      "optionalPlugin": [
+        "ponytail:ponytail-review"
+      ],
       "fallback": "Run the workspace code-review skill on the PR; post only comments the human picks."
     },
     "concepts": {

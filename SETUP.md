@@ -10,7 +10,8 @@ a whole team and is never modified by setup.
 ## What you are installing
 
 Five plugins from the `talview` marketplace: `talview-core` (the gates), `tlv` (the
-delivery tracks), `talview-verify`, `talview-review`, `talview-learn`.
+delivery tracks), `talview-verify`, `talview-review`, `talview-learn`. Do not add
+`--with-ponytail` unless the human asks for it: it installs a third-party plugin.
 
 ## Step 1 — Establish the product repo
 

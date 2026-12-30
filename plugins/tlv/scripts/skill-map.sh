@@ -14,7 +14,8 @@
 #
 # `optionalPlugin` entries come from someone else's marketplace. A phase uses one when it
 # is installed and carries on without it, so its absence is stated but never counted as
-# missing.
+# missing. `optionalNotes` says how far such a skill applies here: it was not written with
+# this workspace's rules in mind, so the limit is printed wherever the skill is offered.
 
 set -uo pipefail
 
@@ -65,7 +66,11 @@ case "${1:-check}" in
           workspace-skill) have_skill "$name" && echo "skill      $name" || echo "MISSING    skill $name" ;;
           workspace-agent) have_agent "$name" && echo "agent      $name" || echo "MISSING    agent $name" ;;
           plugin-skill)    have_plugin_skill "$name" && echo "plugin     /$name" || echo "MISSING    plugin skill /$name" ;;
-          optional-skill)  have_plugin_skill "$name" && echo "plugin     /$name" || echo "optional   /$name (not installed, skip it)" ;;
+          optional-skill)
+            if have_plugin_skill "$name"; then
+              echo "plugin     /$name"
+              jq -r --arg n "$name" '.optionalNotes[$n] // empty | "  note     " + .' "$MAP"
+            else echo "optional   /$name (not installed, skip it)"; fi ;;
           mcp)             echo "mcp        $name" ;;
           tool)            command -v "$name" >/dev/null 2>&1 && echo "tool       $name (on PATH)" || echo "tool       $name (via pnpm dlx)" ;;
           output)          echo "output     $name" ;;

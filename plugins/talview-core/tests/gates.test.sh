@@ -239,6 +239,8 @@ if [ -f "$SM" ]; then
   echo '{"phases":{"p":{"plugin":["ext:gone"],"optionalPlugin":["ext:here"]}}}' > "$SMT/tlv/config/skill-map.json"
   has "absent required skill still counts"     "$(sm check)"   "1 unresolved reference(s)"
   has "installed optional skill is offered"    "$(sm phase p)" "plugin     /ext:here"
+  echo '{"optionalNotes":{"ext:here":"only this far"},"phases":{"p":{"optionalPlugin":["ext:here"]}}}' > "$SMT/tlv/config/skill-map.json"
+  has "optional skill comes with its limits"   "$(sm phase p)" "note     only this far"
   mkdir -p "$SMT/home/.claude"; mv "$SMT/cfg/plugins" "$SMT/home/.claude/plugins"
   has "falls back to HOME when it is unset"    "$(CFG='' sm phase p)" "plugin     /ext:here"
   rm -rf "$SMT"
@@ -276,6 +278,49 @@ if [ -f "$PLUGINS/tlv/scripts/sibling.sh" ] && [ -d "$PLUGINS/talview-learn" ]; 
   rm -rf "$INST"
 else
   ok "installed layout (tlv or talview-learn not alongside; skipped)"
+fi
+
+# ------------------------------------------------------------------- ponytail opt-in
+# A third-party plugin that is on everywhere by default. It must never arrive unasked, and
+# must be off before it is installed.
+echo
+echo "ponytail opt-in"
+BOOT="$(cd "$CLAUDE_PLUGIN_ROOT/../.." && pwd)/bootstrap.sh"
+if [ -f "$BOOT" ]; then
+  B="$(mktemp -d)"; mkdir -p "$B/bin" "$B/cfg"
+  cat > "$B/bin/claude" <<'SH'
+#!/usr/bin/env bash
+echo "$* mode=$(jq -r '.env.PONYTAIL_DEFAULT_MODE // "unset"' "$CLAUDE_CONFIG_DIR/settings.json" 2>/dev/null)" >> "$CLAUDE_CONFIG_DIR/calls"
+[ "$*" = "plugin list" ] && cat "$CLAUDE_CONFIG_DIR/installed" 2>/dev/null
+exit 0
+SH
+  chmod +x "$B/bin/claude"
+  boot() { : > "$B/cfg/calls"; HOME="$B" CLAUDE_CONFIG_DIR="$B/cfg" PATH="$B/bin:$PATH" bash "$BOOT" "$@" >/dev/null 2>&1; }
+  calls() { grep -c "$1" "$B/cfg/calls"; }
+  S="$B/cfg/settings.json"
+
+  boot
+  check "plain bootstrap never mentions it"     "$(calls ponytail)" "0"
+  echo '{"model":"x","env":{"A":"1"}}' > "$S"; boot --with-ponytail
+  check "off before it is installed"            "$(calls 'install ponytail@ponytail --config ledger=false mode=off')" "1"
+  check "other settings survive"                "$(jq -c '[.model,.env.A]' "$S")" '["x","1"]'
+  echo '{"env":{"PONYTAIL_DEFAULT_MODE":"lite"}}' > "$S"; boot --with-ponytail
+  check "a mode already chosen is kept"         "$(jq -r .env.PONYTAIL_DEFAULT_MODE "$S")" "lite"
+  echo '{broken' > "$S"; boot --with-ponytail
+  check "invalid settings are left untouched"   "$(cat "$S")" "{broken"
+  check "...and it is not installed"            "$(calls 'install ponytail')" "0"
+  echo '{}' > "$S"; echo 'ponytail@ponytail' > "$B/cfg/installed"; boot --with-ponytail
+  check "already installed: settings not touched" "$(cat "$S")" "{}"
+
+  doc() { ( cd "$FIX" && unset PONYTAIL_DEFAULT_MODE XDG_CONFIG_HOME; HOME="$B" CLAUDE_CONFIG_DIR="$B/cfg" PATH="$B/bin:$PATH" bash "$CLAUDE_PLUGIN_ROOT/scripts/doctor.sh" 2>/dev/null ) | grep ponytail || true; }
+  case "$(doc)" in *"on in every session (full)"*) ok "doctor flags it when left on" ;; *) no "doctor flags it when left on" "got: $(doc)" ;; esac
+  echo '{"env":{"PONYTAIL_DEFAULT_MODE":"off"}}' > "$S"
+  case "$(doc)" in *"off by default"*) ok "doctor accepts it when off" ;; *) no "doctor accepts it when off" "got: $(doc)" ;; esac
+  rm "$B/cfg/installed"
+  case "$(doc)" in *"not installed"*) ok "doctor does not treat absence as a gap" ;; *) no "doctor does not treat absence as a gap" "got: $(doc)" ;; esac
+  rm -rf "$B"
+else
+  ok "ponytail opt-in (bootstrap.sh not alongside; skipped)"
 fi
 
 # ------------------------------------------------------------- portable mtime
