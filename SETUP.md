@@ -55,7 +55,7 @@ to resolve these yourself:
 ## Step 4 — Confirm it resolves
 
 ```bash
-~/.claude/plugins/cache/talview/tlv/*/scripts/skill-map.sh check
+"${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/talview/tlv/*/scripts/skill-map.sh check
 ```
 
 Expect every workspace skill and agent reference to resolve. If any do not, name them and
