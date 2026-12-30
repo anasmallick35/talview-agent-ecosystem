@@ -10,7 +10,7 @@ Local only. Nothing is deployed, nothing is uploaded; the page is rebuilt from t
 on every request, so there is no stale build to refresh.
 
 ```bash
-LEARN="$(dirname "${CLAUDE_PLUGIN_ROOT}")/talview-learn/scripts"
+LEARN="$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-learn)"
 "$LEARN"/dashboard.sh serve "${ARGUMENTS:-4455}"
 ```
 

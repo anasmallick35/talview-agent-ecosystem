@@ -246,6 +246,38 @@ else
   ok "skill map (tlv plugin not alongside; skipped)"
 fi
 
+# ------------------------------------------------------------------- installed layout
+# The install cache puts a version directory between plugin and scripts. Paths written for
+# a checkout pass every test here and then point at nothing once installed, so this section
+# runs the plugins from a copy laid out the way the cache lays them out.
+echo
+echo "installed layout"
+PLUGINS="$(dirname "$CLAUDE_PLUGIN_ROOT")"
+if [ -f "$PLUGINS/tlv/scripts/sibling.sh" ] && [ -d "$PLUGINS/talview-learn" ]; then
+  INST="$(mktemp -d)"; C="$INST/cache/talview"
+  mkdir -p "$C/tlv" "$C/talview-learn"
+  cp -R "$PLUGINS/tlv" "$C/tlv/0.10.0"
+  cp -R "$PLUGINS/talview-learn" "$C/talview-learn/0.9.0"; cp -R "$PLUGINS/talview-learn" "$C/talview-learn/0.10.0"
+  sib() { CLAUDE_PLUGIN_ROOT="$1" bash "$PLUGINS/tlv/scripts/sibling.sh" "$2" 2>/dev/null; }
+
+  check "checkout: finds the sibling plugin"     "$(sib "$PLUGINS/tlv" talview-learn)" "$PLUGINS/talview-learn/scripts"
+  check "installed: finds the highest version"   "$(sib "$C/tlv/0.10.0" talview-learn)" "$C/talview-learn/0.10.0/scripts"
+  rc=0; sib "$C/tlv/0.10.0" talview-gone >/dev/null || rc=$?
+  check "absent plugin fails instead of guessing" "$rc" "1"
+
+  git -C "$FIX" checkout -qb feat/installed
+  ( cd "$FIX" && CLAUDE_PLUGIN_ROOT="$C/tlv/0.10.0" TLV_LESSONS_DIR="$INST/state/lessons" TLV_STATE_ROOT="$INST/state" \
+      bash "$C/tlv/0.10.0/scripts/run.sh" start T-7 feature >/dev/null 2>&1 ) || true
+  jq -e '.journalEntry // empty' "$RUNS/feat-installed.json" >/dev/null 2>&1 \
+    && ok "installed: starting a run seeds the journal" || no "installed: starting a run seeds the journal" "no journalEntry in run state"
+
+  bad="$(grep -rnE 'dirname "\$\{?CLAUDE_PLUGIN_ROOT\}?"\)"?/(\.\./)?talview-' "$PLUGINS"/*/skills "$PLUGINS"/*/scripts || true)"
+  [ -z "$bad" ] && ok "no checkout-only plugin paths" || no "no checkout-only plugin paths" "$bad"
+  rm -rf "$INST"
+else
+  ok "installed layout (tlv or talview-learn not alongside; skipped)"
+fi
+
 # ------------------------------------------------------------- portable mtime
 # These scripts run on macOS laptops and Linux CI. `stat -f %m FILE` on GNU prints
 # filesystem info to STDOUT and exits non-zero, so a `-f`-first fallback chain appends

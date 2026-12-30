@@ -46,7 +46,7 @@ scope drifts.
 
 ```bash
 # First run in a workspace, or anything behaving oddly — check the environment.
-"$(dirname "${CLAUDE_PLUGIN_ROOT}")"/../talview-core/*/scripts/doctor.sh
+"$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-core)"/doctor.sh
 
 "${CLAUDE_PLUGIN_ROOT}"/scripts/skill-map.sh check          # confirm the workspace resolves
 "${CLAUDE_PLUGIN_ROOT}"/scripts/run.sh start <TICKET> <track>

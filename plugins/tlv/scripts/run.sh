@@ -47,7 +47,7 @@ case "${1:-show}" in
     echo "started $ticket on $branch (track: $track)"
     echo "phases: $(jq -r --arg t "$track" '.tracks[$t]|join(" -> ")' "$MAP")"
     # Seed the work journal. Fails open: the dashboard is a nicety, the run is the job.
-    JOURNAL="$(dirname "$CLAUDE_PLUGIN_ROOT")/talview-learn/scripts/journal.sh"
+    JOURNAL="$("$CLAUDE_PLUGIN_ROOT/scripts/sibling.sh" talview-learn 2>/dev/null)/journal.sh"
     if [ -x "$JOURNAL" ]; then
       eid="$("$JOURNAL" open "$ticket" "$track" "$name" "$branch" 2>/dev/null)" || eid=""
       # Silent. The capture feature is opt-in (/tlv:concept, /tlv:dashboard), so a run

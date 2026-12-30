@@ -11,7 +11,7 @@ code correct, recorded while it is still in front of you — because in three we
 diff survives and the reasoning does not.
 
 ```bash
-LEARN="$(dirname "${CLAUDE_PLUGIN_ROOT}")/talview-learn/scripts"
+LEARN="$("${CLAUDE_PLUGIN_ROOT}"/scripts/sibling.sh talview-learn)"
 ```
 
 ## 1. Choose, at most three

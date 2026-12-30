@@ -370,7 +370,7 @@ Nothing is injected while a lesson is `open`. `applied` is the switch.
 ## Tests
 
 ```bash
-./plugins/talview-core/tests/gates.test.sh    # 45 assertions, no model calls, free
+./plugins/talview-core/tests/gates.test.sh    # 50 assertions, no model calls, free
 ./plugins/talview-learn/tests/lessons.test.sh # 19 assertions — the learning loop
 $TLV/skill-map.sh check                       # every phase reference resolves
 claude plugin validate ./plugins/<name>
