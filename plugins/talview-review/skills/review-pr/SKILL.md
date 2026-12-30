@@ -63,6 +63,9 @@ either the other's findings. Give it:
 - this brief: *try to show the change is wrong or larger than it needs to be. For each new
   helper, hook, component or option, search the repository for one that already does the
   job, and name its path.*
+- if `ponytail:ponytail-review` is installed, its "Lean" list as extra things to look for.
+  Only that list: its other checks, groups and output format do not apply, and required
+  tests, stories, translations and accessibility code are never lean findings
 
 Severity follows the `code-review` ladder, not the rubric's. A learned rule is this
 reviewer's experience, not a team rule the author agreed to: state what goes wrong, never

@@ -47,6 +47,28 @@ nothing in the product repo that is not already gitignored.
 Pointing Claude at this repository works too — [`SETUP.md`](SETUP.md) is written as
 instructions for an agent to follow.
 
+### Optional: ponytail
+
+[ponytail](https://github.com/DietrichGebert/ponytail) is a third-party plugin that pushes
+for the smallest change that works. It is not installed unless you ask:
+
+```bash
+./bootstrap.sh --with-ponytail
+```
+
+That installs it **off by default** with its task board disabled. The tracks then use it in
+three places, and skip it silently where it is not installed:
+
+| Where | What for |
+| --- | --- |
+| `implement_ui`, `implement_logic` | its checklist before writing code |
+| `self_review` | what in this diff can be deleted |
+| `/talview-review:review-pr` | the same question about someone else's PR |
+
+`CLAUDE.md` wins every conflict: ponytail settles for one small test and adds `shortcut:`
+comments, and neither applies here. The limits are in `optionalNotes` in
+`plugins/tlv/config/skill-map.json`.
+
 <details>
 <summary>Or do it by hand</summary>
 
@@ -370,7 +392,7 @@ Nothing is injected while a lesson is `open`. `applied` is the switch.
 ## Tests
 
 ```bash
-./plugins/talview-core/tests/gates.test.sh    # 50 assertions, no model calls, free
+./plugins/talview-core/tests/gates.test.sh    # 61 assertions, no model calls, free
 ./plugins/talview-learn/tests/lessons.test.sh # 19 assertions — the learning loop
 $TLV/skill-map.sh check                       # every phase reference resolves
 claude plugin validate ./plugins/<name>

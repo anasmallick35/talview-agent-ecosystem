@@ -3,6 +3,7 @@
 #
 #   ./bootstrap.sh                          # plugins only
 #   ./bootstrap.sh --workspace ~/src/webclients   # plugins + that workspace's local config
+#   ./bootstrap.sh --with-ponytail          # also the third-party ponytail plugin, off by default
 #
 # Idempotent: safe to re-run. Never overwrites an existing file; where config already
 # exists it merges or reports and moves on.
@@ -12,11 +13,12 @@ PLUGINS="talview-core tlv talview-verify talview-review talview-learn"
 MARKET="anasmallick35/talview-agent-ecosystem"
 MCP_SERVERS='["playwright","storybook","sentry"]'
 
-ws=""
+ws=""; ponytail=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --workspace) ws="${2:?path}"; shift 2 ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    --with-ponytail) ponytail=1; shift ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
   esac
 done
@@ -58,6 +60,34 @@ for p in $PLUGINS; do
       || warn "$p failed — run: claude plugin install ${p}@talview"
   fi
 done
+
+# ── ponytail (opt-in, third party) ───────────────────────────────────────────
+# Its own default is ON in every session and subagent. The tracks call its skills where
+# they help, so it is switched off before it is installed. The setting goes in Claude's
+# settings.json, not ponytail's ~/.config file: a devcontainer rebuild erases that one
+# while the plugin itself survives on the mounted volume.
+if [ "$ponytail" -eq 1 ]; then
+  say "Ponytail"
+  if printf '%s' "$installed" | grep -q "ponytail@ponytail"; then
+    ok "already installed — its settings are left as they are"
+  else
+    settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+    mkdir -p "$(dirname "$settings")"
+    [ -s "$settings" ] || printf '{}\n' > "$settings"
+    merged="$(jq '.env.PONYTAIL_DEFAULT_MODE //= "off"' "$settings" 2>/dev/null)"
+    if [ -z "$merged" ]; then
+      warn "$settings is not valid JSON — left untouched, ponytail not installed"
+    else
+      printf '%s\n' "$merged" > "$settings"
+      claude plugin marketplace add DietrichGebert/ponytail >/dev/null 2>&1
+      if claude plugin install ponytail@ponytail --config ledger=false >/dev/null 2>&1; then
+        ok "installed, mode $(jq -r '.env.PONYTAIL_DEFAULT_MODE' "$settings"), task board off"
+      else
+        warn "ponytail failed — run: claude plugin install ponytail@ponytail --config ledger=false"
+      fi
+    fi
+  fi
+fi
 
 # ── workspace-local config ───────────────────────────────────────────────────
 if [ -n "$ws" ]; then

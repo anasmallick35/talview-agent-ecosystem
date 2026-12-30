@@ -82,6 +82,14 @@ if command -v claude >/dev/null; then
       r "$p" "not installed" "claude plugin install $p@talview"
     fi
   done
+  # Optional. Absent is fine; installed and left on is not, because its rules then load
+  # into every session and subagent, next to a CLAUDE.md that contradicts some of them.
+  if printf '%s' "$inst" | grep -q "ponytail@ponytail"; then
+    mode="${PONYTAIL_DEFAULT_MODE:-$(jq -r '.env.PONYTAIL_DEFAULT_MODE // empty' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" 2>/dev/null)}"
+    [ -n "$mode" ] || mode="$(jq -r '.defaultMode // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/ponytail/config.json" 2>/dev/null)"
+    if [ "$mode" = "off" ]; then okay "ponytail (optional)" "installed, off by default"
+    else y "ponytail (optional)" "on in every session (${mode:-full})" "set env.PONYTAIL_DEFAULT_MODE to \"off\" in Claude's settings.json"; fi
+  else okay "ponytail (optional)" "not installed"; fi
 fi
 
 # ─────────────────────────────────────────────────────────── credentials
