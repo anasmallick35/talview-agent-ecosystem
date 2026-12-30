@@ -126,6 +126,7 @@ need authentication, and sharing it with another team stops being a one-line com
 ```
 /tlv:start WFT-1234                 classify, gather context, start a run
 /tlv:start https://linear.app/...   a ticket URL works too
+/tlv:start <github PR url>          review someone else's PR; starts no run
 ```
 
 `start` routes to a track. The feature track has exactly one human gate: the ADR, opened
@@ -141,6 +142,7 @@ open PR without stopping.
 | `/tlv:sentry` | Sentry track — gate is the verdict: fix, file, snooze or close |
 | `/tlv:tech-debt` | tech-debt track — gate is the approach, prove nothing changed |
 | `/talview-verify:verify-browser` | drive the real UI, capture evidence |
+| `/talview-review:review-pr` | review someone else's PR; posts only the comments you pick |
 | `/tlv:review-round` | a round of review, handled: harvest, triage, fix, reply, resolve, learn |
 | `/talview-learn:learn` | review feedback into enforcement |
 
@@ -198,6 +200,18 @@ you between containers.
 
 The dashboard is a local Node server with no dependencies and no deploy step. It rebuilds
 from the ledger on every request, so there is nothing to invalidate.
+
+### Reviewing someone else's PR
+
+```bash
+/talview-review:review-pr 21456
+```
+
+The product repo's `code-review` skill does the pipeline. This adds a second, independent
+pass with the React rubric and your learned rules, drops findings that name no failure,
+and shows you every comment before anything is posted. It never approves or merges.
+
+It works while your own stack is on hold.
 
 ### Handling review
 
@@ -392,7 +406,7 @@ claude --plugin-dir ./plugins/talview-core
 | `talview-core` | The enforcement layer. Edit-time lint feedback, definition-of-done gate, evidence-gated push, session state injection. |
 | `tlv` | Intake router plus the delivery tracks. Carries a ticket from audit through ADR to an open PR. |
 | `talview-verify` | Browser, network and accessibility verification that produces evidence artifacts rather than claims. |
-| `talview-review` | React/TypeScript code quality rubric, applied before writing and when reviewing a diff. |
+| `talview-review` | React/TypeScript code quality rubric, applied before writing and when reviewing a diff, plus review of other people's PRs. |
 | `talview-learn` | Harvests PR review feedback and routes each lesson to lint, hook, skill or CLAUDE.md. |
 
 ## Per-workspace configuration

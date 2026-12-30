@@ -196,6 +196,17 @@
       "$note": "Not a linear phase: a round happens each time review lands, and may repeat.",
       "fallback": "Harvest the PR, triage with the human, fix on the PR's own branch, reply to every thread."
     },
+    "review_pr": {
+      "workspace": [
+        "code-review",
+        "post-to-github"
+      ],
+      "plugin": [
+        "talview-review:review-pr"
+      ],
+      "$note": "Not a linear phase: reviewing someone else's PR. Starts no run.",
+      "fallback": "Run the workspace code-review skill on the PR; post only comments the human picks."
+    },
     "concepts": {
       "plugin": [
         "tlv:concept"

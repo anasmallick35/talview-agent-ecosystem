@@ -1,7 +1,7 @@
 ---
 name: start
 description: Entry point for any Talview delivery run. Classifies a Linear ticket, Sentry issue or plain request into a track, gathers its real context, and starts the pipeline. Use when given a ticket URL/ID, a Sentry issue, a user story, or "build/fix/investigate X".
-argument-hint: "<linear-url | WFT-1234 | sentry issue id | description>"
+argument-hint: "<linear-url | WFT-1234 | sentry issue id | pr-url | description>"
 ---
 
 # Start a delivery run
@@ -20,6 +20,7 @@ Read the input and decide the track. State the classification and why, in one li
 | Linear issue typed Bug, or "X is broken / wrong / not working" | `bug` |
 | A `sentry.talview.com` URL, a Sentry issue ID, or "this error" | `sentry` |
 | Refactor, migration, dependency bump, cleanup, lint debt, dead code | `tech_debt` |
+| A GitHub `/pull/N` URL, or "review this PR" | Not a track. Invoke `/talview-review:review-pr` and stop here: no run is started |
 | Genuinely ambiguous | Ask. One question, with your best guess marked. |
 
 A feature ticket that is really three features is still one intake — the split happens
